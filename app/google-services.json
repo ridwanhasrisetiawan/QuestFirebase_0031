@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "894946281555",
+    "firebase_url": "https://questfirebase-a2faa-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "questfirebase-a2faa",
+    "storage_bucket": "questfirebase-a2faa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:894946281555:android:21e6dd1f4ba8dbb7afdea6",
+        "android_client_info": {
+          "package_name": "com.example.questfirebase"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAnfzgvsrISS470i8fvdU8F6WZJVmy7JLg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
