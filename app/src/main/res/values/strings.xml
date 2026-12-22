@@ -13,4 +13,13 @@
     <string name="telpon1">Telepon :</string>
     <string name="required_field">* Wajib diisi</string>
     <string name="btn_submit">Simpan</string>
+    <string name="attention">Perhatian</string>
+    <string name="tanya">Apakah Anda yakin ingin menghapus data ini?</string>
+    <string name="yes">Ya</string>
+    <string name="no">Tidak</string>
+    <string name="loading">Memuat...</string>
+    <string name="gagal">Gagal memuat data</string>
+    <string name="retry">Coba Lagi</string>
+    <string name="back">Kembali</string>
+    <string name="belum_ada_data">Belum ada data siswa</string>
 </resources>
