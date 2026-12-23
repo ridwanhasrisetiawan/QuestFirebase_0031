@@ -1,8 +1,11 @@
 package com.example.questfirebase.repositori
 
 import android.content.Context
-import org.json.JSONArray
-import org.json.JSONObject
+import com.example.questfirebase.modeldata.Siswa
+import com.google.firebase.firestore.CollectionReference
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
 
 interface RepositorySiswa {
     suspend fun getDataSiswa(): List<Siswa>
@@ -12,91 +15,58 @@ interface RepositorySiswa {
     suspend fun hapusSatuSiswa(id: Long)
 }
 
+/** Implementasi repository siswa berbasis Cloud Firestore (collection "siswa"). */
 class RepositorySiswaImpl(context: Context) : RepositorySiswa {
 
-    private val lokal = PenyimpananLokalSiswa(context.applicationContext)
+    private val firestore: CollectionReference =
+        FirebaseFirestore.getInstance().collection(KOLEKSI)
 
-    override suspend fun getDataSiswa(): List<Siswa> = lokal.semua()
+    private fun Siswa.keMap(): Map<String, Any> = mapOf(
+        "id" to id,
+        "nama" to nama,
+        "alamat" to alamat,
+        "telpon" to telpon
+    )
 
-    override suspend fun postDataSiswa(siswa: Siswa) = lokal.tambah(siswa)
+    private fun dokumenKeSiswa(doc: DocumentSnapshot): Siswa = Siswa(
+        id = doc.getLong("id") ?: doc.id.toLongOrNull() ?: 0L,
+        nama = doc.getString("nama").orEmpty(),
+        alamat = doc.getString("alamat").orEmpty(),
+        telpon = doc.getString("telpon").orEmpty()
+    )
 
-    override suspend fun getSatuSiswa(id: Long): Siswa? = lokal.satu(id)
-
-    override suspend fun editSatuSiswa(id: Long, siswa: Siswa) = lokal.ubah(id, siswa)
-
-    override suspend fun hapusSatuSiswa(id: Long) = lokal.hapus(id)
-}
-
-/** Penyimpanan lokal sederhana (SharedPreferences + JSON) sebagai cadangan bila Firestore tidak tersedia. */
-class PenyimpananLokalSiswa(context: Context) {
-
-    private val prefs = context.getSharedPreferences("questfirebase_siswa", Context.MODE_PRIVATE)
-
-    @Synchronized
-    fun semua(): List<Siswa> {
-        val teks = prefs.getString(KEY_DATA, "[]") ?: "[]"
-        return try {
-            val arr = JSONArray(teks)
-            (0 until arr.length()).map { i ->
-                val o = arr.getJSONObject(i)
-                Siswa(
-                    id = o.optLong("id"),
-                    nama = o.optString("nama"),
-                    alamat = o.optString("alamat"),
-                    telpon = o.optString("telpon")
-                )
-            }.sortedBy { it.id }
-        } catch (e: Exception) {
-            emptyList()
-        }
+    private suspend fun cariDocId(id: Long): String? {
+        val langsung = firestore.document(id.toString())
+        if (langsung.get().await().exists()) return langsung.id
+        val query = firestore.whereEqualTo("id", id).limit(1).get().await()
+        return query.documents.firstOrNull()?.id
     }
 
-    @Synchronized
-    fun satu(id: Long): Siswa? = semua().firstOrNull { it.id == id }
+    override suspend fun getDataSiswa(): List<Siswa> =
+        firestore.get().await().documents.map { dokumenKeSiswa(it) }.sortedBy { it.id }
 
-    @Synchronized
-    fun tambah(siswa: Siswa) {
-        val data = semua().toMutableList()
-        val idBaru = if (siswa.id != 0L && data.none { it.id == siswa.id }) {
-            siswa.id
-        } else {
-            maxOf(System.currentTimeMillis(), (data.maxOfOrNull { it.id } ?: 0L) + 1)
-        }
-        data.add(siswa.copy(id = idBaru))
-        simpan(data)
+    override suspend fun postDataSiswa(siswa: Siswa) {
+        val id = if (siswa.id != 0L) siswa.id else System.currentTimeMillis()
+        firestore.document(id.toString()).set(siswa.copy(id = id).keMap()).await()
     }
 
-    @Synchronized
-    fun ubah(id: Long, siswa: Siswa) {
-        val data = semua().toMutableList()
-        val index = data.indexOfFirst { it.id == id }
-        if (index >= 0) {
-            data[index] = siswa.copy(id = id)
-        } else {
-            data.add(siswa.copy(id = id))
-        }
-        simpan(data)
+    override suspend fun getSatuSiswa(id: Long): Siswa? {
+        val docId = cariDocId(id) ?: return null
+        val doc = firestore.document(docId).get().await()
+        return if (doc.exists()) dokumenKeSiswa(doc) else null
     }
 
-    @Synchronized
-    fun hapus(id: Long) {
-        simpan(semua().filterNot { it.id == id })
+    override suspend fun editSatuSiswa(id: Long, siswa: Siswa) {
+        val docId = cariDocId(id) ?: id.toString()
+        firestore.document(docId).set(siswa.copy(id = id).keMap()).await()
     }
 
-    private fun simpan(data: List<Siswa>) {
-        val arr = JSONArray()
-        data.forEach { s ->
-            arr.put(JSONObject().apply {
-                put("id", s.id)
-                put("nama", s.nama)
-                put("alamat", s.alamat)
-                put("telpon", s.telpon)
-            })
-        }
-        prefs.edit().putString(KEY_DATA, arr.toString()).apply()
+    override suspend fun hapusSatuSiswa(id: Long) {
+        val docId = cariDocId(id) ?: return
+        firestore.document(docId).delete().await()
     }
 
     companion object {
-        private const val KEY_DATA = "data_siswa"
+        private const val KOLEKSI = "siswa"
     }
 }
