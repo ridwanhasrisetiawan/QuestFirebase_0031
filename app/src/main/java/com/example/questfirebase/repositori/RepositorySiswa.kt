@@ -12,6 +12,21 @@ interface RepositorySiswa {
     suspend fun hapusSatuSiswa(id: Long)
 }
 
+class RepositorySiswaImpl(context: Context) : RepositorySiswa {
+
+    private val lokal = PenyimpananLokalSiswa(context.applicationContext)
+
+    override suspend fun getDataSiswa(): List<Siswa> = lokal.semua()
+
+    override suspend fun postDataSiswa(siswa: Siswa) = lokal.tambah(siswa)
+
+    override suspend fun getSatuSiswa(id: Long): Siswa? = lokal.satu(id)
+
+    override suspend fun editSatuSiswa(id: Long, siswa: Siswa) = lokal.ubah(id, siswa)
+
+    override suspend fun hapusSatuSiswa(id: Long) = lokal.hapus(id)
+}
+
 /** Penyimpanan lokal sederhana (SharedPreferences + JSON) sebagai cadangan bila Firestore tidak tersedia. */
 class PenyimpananLokalSiswa(context: Context) {
 
