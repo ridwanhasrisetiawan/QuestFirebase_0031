@@ -41,4 +41,8 @@ class DetailViewModel(
             }
         }
     }
+
+    suspend fun hapusSatuSiswa() {
+        repositorySiswa.hapusSatuSiswa(idSiswa)
+    }
 }
