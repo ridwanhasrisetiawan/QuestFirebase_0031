@@ -9,9 +9,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.questfirebase.route.DestinasiDetail
+import com.example.questfirebase.route.DestinasiEdit
 import com.example.questfirebase.route.DestinasiEntry
 import com.example.questfirebase.route.DestinasiHome
 import com.example.questfirebase.route.DetailSiswaScreen
+import com.example.questfirebase.route.EditSiswaScreen
 import com.example.questfirebase.route.EntrySiswaScreen
 import com.example.questfirebase.route.HomeScreen
 
@@ -43,7 +45,7 @@ fun HostNavigasi(
         }
         composable(DestinasiEntry.route) {
             EntrySiswaScreen(
-                navigateBack = { navController.navigate(DestinasiHome.route) }
+                navigateBack = { navController.popBackStack() }
             )
         }
         composable(
@@ -53,8 +55,27 @@ fun HostNavigasi(
             })
         ) {
             DetailSiswaScreen(
-                navigateToEditItem = {},
-                navigateBack = { navController.navigate(DestinasiHome.route) }
+                navigateToEditItem = { id ->
+                    navController.navigate("${DestinasiEdit.route}/$id")
+                },
+                navigateBack = {
+                    navController.popBackStack(DestinasiHome.route, inclusive = false)
+                }
+            )
+        }
+        composable(
+            DestinasiEdit.routeWithArgs,
+            arguments = listOf(navArgument(DestinasiEdit.itemIdArg) {
+                type = NavType.StringType
+            })
+        ) {
+            EditSiswaScreen(
+                navigateBack = {
+                    navController.popBackStack(DestinasiHome.route, inclusive = false)
+                },
+                onNavigateUp = {
+                    navController.popBackStack(DestinasiHome.route, inclusive = false)
+                }
             )
         }
     }
