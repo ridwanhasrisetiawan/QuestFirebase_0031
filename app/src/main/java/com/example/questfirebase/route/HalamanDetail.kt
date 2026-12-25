@@ -110,8 +110,10 @@ private fun BodyDetailDataSiswa(
                 siswa = statusUIDetail.satusiswa,
                 modifier = Modifier.fillMaxWidth()
             )
-            else -> {}
+            is StatusUIDetail.Loading -> Text(text = stringResource(R.string.loading))
+            is StatusUIDetail.Error -> Text(text = stringResource(R.string.gagal))
         }
+        if (statusUIDetail !is StatusUIDetail.Success) return@Column
         OutlinedButton(
             onClick = { deleteConfirmationRequired = true },
             shape = MaterialTheme.shapes.small,
